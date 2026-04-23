@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CandyPOS Pro v2.6</title>
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍭</text></svg>">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap');
+        
+        :root {
+            --primary: #4834d4; --secondary: #22a6b3; --accent: #686de0;
+            --danger: #eb4d4b; --warning: #f9ca24; --success: #6ab04c;
+            --bg: #f1f2f6; --panel: #ffffff; --text: #2f3542;
+            --text-light: #747d8c; --border: #dfe4ea;
+            --radius-lg: 16px; --radius-sm: 8px;
+        }
+
+        body.dark-mode {
+            --bg: #1e2124; --panel: #2f3136; --text: #f1f2f6;
+            --text-light: #a4b0be; --border: #3c3f41;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; outline: none; }
+        body { margin: 0; background: var(--bg); color: var(--text); overflow: hidden; }
+
+        /* DISEÑO DEL ENCABEZADO CON LOGO */
+        header { 
+            height: 70px; padding: 0 25px; 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: var(--panel); border-bottom: 3px solid var(--primary); 
+        }
+
+        .logo-container { display: flex; align-items: center; gap: 12px; }
+        
+        /* Si quieres usar una imagen real en lugar de emoji, cambia el <span> por un <img> */
+        .logo-img {
+            width: 45px; height: 45px;
+            background: var(--primary);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: 0 4px 10px rgba(72, 52, 212, 0.3);
+        }
+
+        .main-layout { display: grid; grid-template-columns: 1fr 340px 360px; gap: 20px; padding: 20px; height: calc(100vh - 70px); }
+
+        /* ... El resto de tus estilos se mantienen iguales ... */
+        .card { background: var(--panel); border-radius: var(--radius-lg); border: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .card-header { padding: 12px 20px; background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .scrollable { flex: 1; overflow-y: auto; padding: 15px; }
+        .search-box { padding: 10px 15px; border-bottom: 1px solid var(--border); }
+        .search-box input { width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; }
+        .p-card { background: var(--bg); border-radius: var(--radius-sm); padding: 15px; text-align: center; cursor: pointer; transition: 0.2s; border: 2px solid transparent; position: relative; }
+        .p-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+        .p-card.low-stock { border-color: var(--warning); background: rgba(249, 202, 36, 0.05); }
+        .p-card.no-stock { opacity: 0.5; cursor: not-allowed; border-color: var(--danger); }
+        .p-emoji { font-size: 2.2rem; display: block; margin-bottom: 5px; }
+        .p-name { font-weight: 700; font-size: 0.8rem; display: block; height: 32px; overflow: hidden; }
+        .p-price { color: var(--primary); font-weight: 800; font-size: 1.1rem; }
+        .badge { position: absolute; top: 5px; right: 5px; font-size: 0.65rem; padding: 2px 6px; border-radius: 10px; background: var(--text-light); color: white; font-weight: 800; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+        .hist-item { padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+        .btn { padding: 12px; border: none; border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-success { background: var(--success); color: white; width: 100%; font-size: 1rem; }
+        .stat-grid { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 12px; }
+        .stat-box { padding: 12px; border-radius: var(--radius-sm); color: white; }
+        .stat-val { font-size: 1.4rem; font-weight: 800; display: block; }
+        .stat-label { font-size: 0.6rem; text-transform: uppercase; font-weight: 700; opacity: 0.8; }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center; }
+        .modal-content { background: var(--panel); width: 90%; max-width: 950px; border-radius: var(--radius-lg); display: grid; grid-template-columns: 300px 1fr; height: 85vh; overflow: hidden; }
+        input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-container">
+        <div class="logo-img">🍭</div>
+        <div>
+            <div style="font-weight: 800; font-size: 1.5rem; color: var(--primary); line-height: 1;">MIS DULCES</div>
+            <div style="font-size: 0.7rem; font-weight: 600; color: var(--text-light); letter-spacing: 1px;">SISTEMA DE VENTAS</div>
+        </div>
+    </div>
+    <div style="display:flex; gap:20px; align-items:center;">
+        <div id="reloj" style="font-weight: 700; color: var(--text-light); font-size: 1.1rem;">00:00:00</div>
+        <button onclick="toggleDark()" style="border:none; background:none; font-size:1.5rem; cursor:pointer; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));">🌓</button>
+    </div>
+</header>
+
+<div class="main-layout">
+    <div class="card">
+        <div class="card-header"><h3>🛍️ Tienda</h3><div id="status-msg" style="font-size:0.8rem; color:var(--success); font-weight:bold;"></div></div>
+        <div class="search-box"><input type="text" id="busqueda" placeholder="Buscar dulce..." oninput="render()"></div>
+        <div class="scrollable"><div id="grid-productos" class="product-grid"></div></div>
+    </div>
+
+    <div class="column" style="display:grid; grid-template-rows: 1.2fr 0.8fr; gap:20px;">
+        <div class="card">
+            <div class="card-header"><h3>🧾 Ticket Actual</h3><button onclick="vaciarCarrito()" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:0.7rem;">Vaciar</button></div>
+            <div class="scrollable" id="ticket-list"></div>
+            <div style="padding:15px; border-top:2px solid var(--border)">
+                <div style="display:flex; justify-content:space-between; font-weight:800; font-size:1.6rem; margin-bottom:10px;"><span>TOTAL</span><span id="txt-total">$0.00</span></div>
+                <button class="btn btn-success" onclick="cobrar()">COBRAR (ENTER)</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3>👥 Deudores</h3></div>
+            <div style="padding:12px; border-bottom:1px solid var(--border); display:flex; gap:5px;">
+                <input type="text" id="deu-n" placeholder="Nombre" style="margin:0">
+                <input type="number" id="deu-m" placeholder="$" style="width:75px; margin:0">
+                <button onclick="addDeuda()" class="btn btn-primary" style="padding:0 12px; background:var(--primary); color:white;">+</button>
+            </div>
+            <div class="scrollable" id="lista-deudores"></div>
+        </div>
+    </div>
+
+    <div class="column" style="display:grid; grid-template-rows: auto 1fr; gap:20px;">
+        <div class="card">
+            <div class="card-header"><h3>📊 Caja</h3><button onclick="openAdmin()" style="border:none; background:none; cursor:pointer;">⚙️</button></div>
+            <div class="stat-grid">
+                <div class="stat-box" style="background:var(--accent)"><span class="stat-label">Inversión</span><span id="res-inv" class="stat-val">$0.00</span></div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <div class="stat-box" style="background:var(--success)"><span class="stat-label">Ganancia</span><span id="res-ganancia" class="stat-val">$0.00</span></div>
+                    <div class="stat-box" style="background:var(--primary)"><span class="stat-label">Venta Neta</span><span id="res-venta-total" class="stat-val">$0.00</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3>🧾 Historial de Ventas</h3><button onclick="cerrarCaja()" style="background:none; border:none; color:var(--text-light); font-size:0.6rem; cursor:pointer;">Borrar Todo</button></div>
+            <div class="scrollable" id="historial-detalle" style="padding:0;"></div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-admin" class="modal">
+    <div class="modal-content">
+        <div style="padding:20px; background:var(--bg); border-right:1px solid var(--border);">
+            <h3>Configurar Dulce</h3>
+            <input type="text" id="adm-emoji" placeholder="Emoji (🍬, 🍭, 🍫)">
+            <input type="text" id="adm-nombre" placeholder="Nombre">
+            <input type="number" id="adm-cant" placeholder="Stock Inicial">
+            <input type="number" id="adm-costo" placeholder="Costo Unitario">
+            <input type="number" id="adm-venta" placeholder="Precio Venta">
+            <button onclick="saveAdm()" class="btn btn-success">Registrar en Inventario</button>
+            <hr style="margin:20px 0; opacity:0.1">
+            <button onclick="resetInversion()" class="btn" style="width:100%; background:#f8d7da; color:#721c24; border:1px solid #f5c6cb;">Reiniciar Inversión a $0</button>
+            <button onclick="closeAdmin()" class="btn" style="width:100%; margin-top:10px; background:var(--border);">Cerrar Ventana</button>
+        </div>
+        <div style="display:flex; flex-direction:column; overflow:hidden;">
+            <div class="card-header"><h3>Inventario Maestro</h3></div>
+            <div class="scrollable">
+                <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+                    <thead style="position:sticky; top:0; background:var(--panel); border-bottom:2px solid var(--border)">
+                        <tr align="left"><th>Dulce</th><th>Stock</th><th>Costo</th><th>Venta</th><th></th></tr>
+                    </thead>
+                    <tbody id="admin-lista-stock"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Lógica de JavaScript (Igual a la versión anterior para mantener tus datos)
+    let db = JSON.parse(localStorage.getItem('candy_v25_db')) || [];
+    let hist = JSON.parse(localStorage.getItem('candy_v25_hist')) || [];
+    let deudores = JSON.parse(localStorage.getItem('candy_v25_deu')) || [];
+    let invFija = parseFloat(localStorage.getItem('candy_v25_inv')) || 0;
+    let carrito = [];
+
+    function save() {
+        localStorage.setItem('candy_v25_db', JSON.stringify(db));
+        localStorage.setItem('candy_v25_hist', JSON.stringify(hist));
+        localStorage.setItem('candy_v25_deu', JSON.stringify(deudores));
+        localStorage.setItem('candy_v25_inv', invFija);
+        render();
+    }
+
+    function render() {
+        const query = document.getElementById('busqueda').value.toLowerCase();
+        document.getElementById('grid-productos').innerHTML = db
+            .filter(p => p.nombre.toLowerCase().includes(query))
+            .map(p => `
+                <div class="p-card ${p.cant <= 0 ? 'no-stock' : (p.cant < 5 ? 'low-stock' : '')}" onclick="${p.cant > 0 ? `addToCart(${p.id})` : ''}">
+                    <span class="badge">${p.cant}</span>
+                    <span class="p-emoji">${p.emoji || '🍬'}</span>
+                    <span class="p-name">${p.nombre}</span>
+                    <span class="p-price">$${p.venta.toFixed(2)}</span>
+                </div>`).join('');
+        let resC = {}; carrito.forEach(i => resC[i.nombre] = (resC[i.nombre] || 0) + 1);
+        document.getElementById('ticket-list').innerHTML = Object.entries(resC).map(([n, c]) => `
+            <div class="item-row"><span><b>${c}x</b> ${n}</span><span>$${(c * db.find(x=>x.nombre===n).venta).toFixed(2)}</span></div>`).join('');
+        document.getElementById('txt-total').innerText = `$${carrito.reduce((s, i) => s + i.venta, 0).toFixed(2)}`;
+        let totalD = deudores.reduce((s, d) => s + d.monto, 0);
+        document.getElementById('lista-deudores').innerHTML = deudores.map(d => `
+            <div class="item-row"><span>${d.nombre}</span><span>$${d.monto.toFixed(2)} <button onclick="pagarDeuda(${d.id})" class="btn-success" style="width:auto; padding:2px 5px; font-size:0.6rem; margin-left:5px;">Pagó</button></span></div>`).join('');
+        document.getElementById('historial-detalle').innerHTML = hist.slice().reverse().map(h => `
+            <div class="hist-item">
+                <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--primary); margin-bottom:4px;">
+                    <span>🕒 ${h.hora}</span><span>$${h.total.toFixed(2)}</span>
+                </div>
+                <div style="font-size:0.7rem; color:var(--text-light); line-height:1.4;">${h.detalles}</div>
+            </div>`).join('');
+        let vB = hist.reduce((s, h) => s + h.total, 0), gB = hist.reduce((s, h) => s + h.ganancia, 0);
+        document.getElementById('res-inv').innerText = `$${invFija.toFixed(2)}`;
+        document.getElementById('res-ganancia').innerText = `$${(gB - totalD).toFixed(2)}`;
+        document.getElementById('res-venta-total').innerText = `$${(vB - totalD).toFixed(2)}`;
+    }
+
+    function addToCart(id) {
+        const p = db.find(x => x.id === id);
+        if(p && p.cant > carrito.filter(x => x.id === id).length) { carrito.push({...p}); render(); }
+    }
+
+    function cobrar() {
+        if(carrito.length === 0) return;
+        const total = carrito.reduce((s, i) => s + i.venta, 0), costoVenta = carrito.reduce((s, i) => s + i.costo, 0);
+        let resItems = {}; carrito.forEach(i => resItems[i.nombre] = (resItems[i.nombre] || 0) + 1);
+        const detalles = Object.entries(resItems).map(([n, c]) => `${c}x ${n}`).join(", ");
+        hist.push({ total, ganancia: total - costoVenta, detalles, hora: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) });
+        carrito.forEach(c => { const i = db.find(x => x.id === c.id); if(i) i.cant--; });
+        carrito = []; save();
+        showStatus("¡Venta registrada!");
+    }
+
+    function updateRow(id, field, val) {
+        const p = db.find(x => x.id === id), v = parseFloat(val) || 0;
+        if(field === 'cant' && v > p.cant) {
+            const dif = v - p.cant;
+            if(confirm(`Sumar $${(dif * p.costo).toFixed(2)} a la inversión?`)) invFija += (dif * p.costo);
+        }
+        p[field] = v; save();
+    }
+
+    function addDeuda() {
+        const n = document.getElementById('deu-n').value, m = parseFloat(document.getElementById('deu-m').value);
+        if(n && m) { deudores.push({ id: Date.now(), nombre: n, monto: m }); document.getElementById('deu-n').value = ''; document.getElementById('deu-m').value = ''; save(); }
+    }
+
+    function pagarDeuda(id) { deudores = deudores.filter(d => d.id !== id); save(); }
+    function saveAdm() {
+        const n = document.getElementById('adm-nombre').value, c = parseInt(document.getElementById('adm-cant').value) || 0, co = parseFloat(document.getElementById('adm-costo').value) || 0, v = parseFloat(document.getElementById('adm-venta').value) || 0, e = document.getElementById('adm-emoji').value;
+        if(n) { invFija += (c * co); db.push({ id: Date.now(), emoji: e || '🍬', nombre: n, cant: c, costo: co, venta: v }); save(); openAdmin(); }
+    }
+    function resetInversion() { if(confirm("¿Poner inversión en $0?")) { invFija = 0; save(); openAdmin(); } }
+    function delP(id) { if(confirm("¿Borrar?")) { db = db.filter(p => p.id !== id); save(); openAdmin(); } }
+    function vaciarCarrito() { carrito = []; render(); }
+    function cerrarCaja() { if(confirm("¿Borrar historial de hoy?")) { hist = []; save(); } }
+    function openAdmin() {
+        document.getElementById('modal-admin').style.display = 'flex';
+        document.getElementById('admin-lista-stock').innerHTML = db.map(p => `
+            <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:8px;">${p.emoji} ${p.nombre}</td>
+                <td><input type="number" style="width:55px; padding:2px;" value="${p.cant}" onchange="updateRow(${p.id}, 'cant', this.value)"></td>
+                <td><input type="number" style="width:55px; padding:2px;" value="${p.costo}" onchange="updateRow(${p.id}, 'costo', this.value)"></td>
+                <td><input type="number" style="width:55px; padding:2px;" value="${p.venta}" onchange="updateRow(${p.id}, 'venta', this.value)"></td>
+                <td align="right"><button onclick="delP(${p.id})" class="btn-danger">x</button></td>
+            </tr>`).join('');
+    }
+    function closeAdmin() { document.getElementById('modal-admin').style.display = 'none'; }
+    function toggleDark() { document.body.classList.toggle('dark-mode'); }
+    function showStatus(msg) { const s = document.getElementById('status-msg'); s.innerText = msg; setTimeout(() => s.innerText = "", 3000); }
+    window.addEventListener('keydown', (e) => { if(e.key === 'Enter' && carrito.length > 0) cobrar(); if(e.key === 'Escape') closeAdmin(); });
+    setInterval(() => { document.getElementById('reloj').innerText = new Date().toLocaleTimeString(); }, 1000);
+    window.onload = render;
+</script>
+</body>
+</html>
